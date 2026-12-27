@@ -1,5 +1,6 @@
 package com.cheestree.vetly.config
 
+import com.google.auth.oauth2.AccessToken
 import com.google.auth.oauth2.GoogleCredentials
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -16,6 +17,23 @@ class FirebaseConfig(
     @PostConstruct
     fun init() {
         val activeProfiles = env.activeProfiles.toSet()
+        val local = "local" in activeProfiles
+        val emulatorHost = System.getenv("FIREBASE_AUTH_EMULATOR_HOST")
+        if (local || emulatorHost != null) {
+            require(local && "dev" in activeProfiles && "prod" !in activeProfiles) {
+                "Firebase emulation requires the dev and local profiles and cannot be used with prod"
+            }
+            require(!emulatorHost.isNullOrBlank()) { "FIREBASE_AUTH_EMULATOR_HOST must be set for local development" }
+            FirebaseApp.initializeApp(
+                FirebaseOptions
+                    .builder()
+                    .setProjectId("demo-vetly")
+                    .setCredentials(GoogleCredentials.create(AccessToken("owner", null)))
+                    .build(),
+            )
+            return
+        }
+
         if ("test" in activeProfiles) {
             println("Firebase initialization skipped for tests.")
             return

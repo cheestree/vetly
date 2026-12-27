@@ -1,28 +1,27 @@
 import ReactNativeAsyncStorage from "@react-native-async-storage/async-storage";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
-import { getApp, getApps, initializeApp } from "firebase/app";
+import { ApiPaths } from "@/api/Path";
+import Constants from "expo-constants";
+import { FirebaseOptions, getApp, getApps, initializeApp } from "firebase/app";
 import {
+  connectAuthEmulator,
   getAuth,
   getReactNativePersistence,
   initializeAuth,
 } from "firebase/auth";
 import { Platform } from "react-native";
-import firebaseConfig from "../firebaseConfig.json";
+type CloudConfig = FirebaseOptions & { webClientId?: string };
 
-GoogleSignin.configure({
-  webClientId: firebaseConfig.webClientId,
-  offlineAccess: true,
-});
+const local = process.env.EXPO_PUBLIC_LOCAL_FIREBASE === "1";
+const cloudConfig = Constants.expoConfig?.extra?.firebase as CloudConfig | undefined;
+const firebaseConfig = local
+  ? { apiKey: "demo-vetly", projectId: "demo-vetly" }
+  : cloudConfig;
 
-let app;
-
-if (!getApps().length) {
-  initializeApp(firebaseConfig);
-} else {
-  initializeApp(); // Use the default app
+if (!firebaseConfig) {
+  throw new Error("Provide firebaseConfig.json or start the local Compose stack.");
 }
 
-app = getApp();
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 let auth;
 
@@ -38,4 +37,9 @@ if (Platform.OS === "web") {
   }
 }
 
-export default { app, auth };
+if (local && !auth.emulatorConfig) {
+  const hostname = new URL(ApiPaths.root).hostname;
+  connectAuthEmulator(auth, `http://${hostname}:9099`);
+}
+
+export default { app, auth, local, googleWebClientId: cloudConfig?.webClientId };
