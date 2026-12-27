@@ -1,4 +1,4 @@
-FROM node:20-bookworm-slim
+FROM docker.io/library/node:20-bookworm-slim
 
 WORKDIR /app
 
@@ -7,7 +7,7 @@ ENV CI=1
 
 COPY package*.json ./
 
-RUN npm ci --omit=optional \
+RUN npm ci \
   && npm cache clean --force
 
 COPY . .

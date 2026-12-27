@@ -1,5 +1,5 @@
 # Compile code, resolve dependencies, run Gradle, build Jar.
-FROM gradle:8.5-jdk21-alpine AS build
+FROM docker.io/library/gradle:8.5-jdk21-alpine AS build
 WORKDIR /app
 COPY build.gradle.kts settings.gradle.kts gradle.properties gradlew ./
 COPY gradle ./gradle
@@ -9,10 +9,10 @@ RUN ./gradlew dependencies --no-daemon --stacktrace
 
 COPY . .
 
-RUN ./gradlew bootJar --no-daemon --stacktrace -x test
+RUN chmod +x gradlew && ./gradlew bootJar --no-daemon --stacktrace -x test
 
 # Production image.
-FROM eclipse-temurin:21-jre-alpine
+FROM docker.io/library/eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 RUN addgroup -S spring && adduser -S spring -G spring

@@ -12,11 +12,11 @@ Vetly connects pet owners and clinics through a single platform: pet health reco
 | Backend | Spring MVC (Kotlin) |
 | Database | PostgreSQL, Firebase Firestore, Firebase Storage |
 | Auth & Messaging | Firebase Authentication |
-| Infrastructure | Docker & Docker Compose |
+| Infrastructure | Docker or Podman with Compose |
 
 ## Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) and Docker Compose
+- [Docker](https://docs.docker.com/get-docker/) with Docker Compose, or [Podman](https://podman.io/) with a Compose provider such as `podman-compose`
 - [Node.js](https://nodejs.org/) (latest LTS)
 - [Git](https://git-scm.com/)
 - A Firebase project with a service account JSON (Project Settings → Service accounts → Generate new private key)
@@ -93,8 +93,30 @@ EXPO_PUBLIC_API_URL=http://<your-lan-ip>:8080/api
 
 ```bash
 cd src
-docker-compose up
+docker compose up --build
 ```
+
+With Podman, use the same file and services.
+
+```bash
+cd src
+podman compose up --build
+```
+
+`podman compose` uses an external Compose provider. Install `podman-compose` or
+another supported provider first. To select `podman-compose` explicitly, set
+`PODMAN_COMPOSE_PROVIDER=podman-compose` in your shell. Rootless Podman can run
+this stack without a Docker daemon.
+
+The Compose file labels bind mounts for SELinux. On SELinux systems, `z` shares
+the label for the source and SQL files, while `Z` gives the service account file
+a private container label. These options can change labels on the host. Use a
+working copy whose labels you can change. If a mount fails, check the file
+permissions and SELinux audit log.
+
+The client dependencies live in a named volume so the source mount does not hide
+them. After changing `package-lock.json`, run `docker compose run --rm client npm ci`
+or `podman compose run --rm client npm ci` from `src` to refresh that volume.
 
 - **Web:** `http://localhost:8081` (or as shown in the Expo terminal)
 - **API:** `http://localhost:8080`
@@ -105,19 +127,19 @@ docker-compose up
 ### Backend only
 
 ```bash
-cd src && docker-compose up database web
+cd src && docker compose up database web
 ```
 
 ### Frontend only
 
 ```bash
-cd src && docker-compose up client
+cd src && docker compose up client
 ```
 
 ### Database only
 
 ```bash
-cd src && docker-compose up database
+cd src && docker compose up database
 ```
 
 > A default admin account is available at `admin@gmail.com` / `adminadmin`.
@@ -126,7 +148,7 @@ cd src && docker-compose up database
 
 **Backend changes** — restart the service:
 ```bash
-cd src && docker-compose restart web
+cd src && docker compose restart web
 ```
 
 **Frontend changes** — hot reload is automatic. Restart only when changing env vars or native code:
@@ -137,9 +159,11 @@ npm run start
 **Database schema changes** — ⚠️ this destroys all data:
 ```bash
 cd src
-docker-compose down -v
-docker-compose up database web
+docker compose down -v
+docker compose up database web
 ```
+
+The same commands work with `podman compose` in place of `docker compose`.
 
 ## Developers
 

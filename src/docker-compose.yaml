@@ -19,7 +19,8 @@ services:
       - "${EXPO_DEVTOOLS_HOST_PORT:-19001}:19001"
       - "${EXPO_METRO_HOST_PORT:-19002}:19002"
     volumes:
-      - ./client:/app
+      - ./client:/app:z
+      - client_dependencies:/app/node_modules
     networks:
       - spring-network
     logging:
@@ -51,7 +52,7 @@ services:
       PORT: ${PORT}
       JAVA_OPTS: ${JAVA_OPTS}
     volumes:
-      - ./server/src/main/resources/serviceAccount.json:/app/config/serviceAccount.json:ro
+      - ./server/src/main/resources/serviceAccount.json:/app/config/serviceAccount.json:ro,Z
     depends_on:
       database:
         condition: service_healthy
@@ -64,7 +65,7 @@ services:
         max-size: "10m"
         max-file: "3"
   redis:
-    image: redis:7-alpine
+    image: docker.io/library/redis:7-alpine
     container_name: vetly-redis
     restart: unless-stopped
     init: true
@@ -81,7 +82,7 @@ services:
         max-file: "3"
 
   database:
-    image: postgres:16-alpine
+    image: docker.io/library/postgres:16-alpine
     container_name: vetly-database
     restart: unless-stopped
     init: true
@@ -100,8 +101,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - ./sql/createTable.sql:/docker-entrypoint-initdb.d/01-createTable.sql:ro
-      - ./sql/insertTable.sql:/docker-entrypoint-initdb.d/02-insertTable.sql:ro
+      - ./sql/createTable.sql:/docker-entrypoint-initdb.d/01-createTable.sql:ro,z
+      - ./sql/insertTable.sql:/docker-entrypoint-initdb.d/02-insertTable.sql:ro,z
       - postgres_data:/var/lib/postgresql/data
     networks:
       - spring-network
@@ -128,6 +129,7 @@ services:
         max-file: "3"
 
 volumes:
+  client_dependencies:
   postgres_data:
   redis_data:
 
