@@ -1,7 +1,6 @@
 import userApi from "@/api/user/user.api";
 import { UserInformation } from "@/api/user/user.output";
 import firebase from "@/lib/firebase";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
@@ -36,13 +35,26 @@ async function signInWithEmailPassword(email: string, password: string) {
   return credential.user;
 }
 
+async function nativeGoogleSignIn() {
+  const { GoogleSignin } = await import("@react-native-google-signin/google-signin");
+  GoogleSignin.configure({
+    webClientId: firebase.googleWebClientId,
+    offlineAccess: true,
+  });
+  return GoogleSignin;
+}
+
 async function signInWithGoogle() {
+  if (firebase.local) {
+    throw new Error("Use email and password in local development.");
+  }
   if (Platform.OS === "web") {
     const provider = new GoogleAuthProvider();
     return (await signInWithPopup(firebase.auth, provider)).user;
   }
 
-  const response = await GoogleSignin.signIn();
+  const googleSignIn = await nativeGoogleSignIn();
+  const response = await googleSignIn.signIn();
   const credential = GoogleAuthProvider.credential(response.data?.idToken);
   return (await signInWithCredential(firebase.auth, credential)).user;
 }
@@ -50,8 +62,9 @@ async function signInWithGoogle() {
 async function signOutFromProviders() {
   await firebase.auth.signOut();
 
-  if (Platform.OS === "android" || Platform.OS === "ios") {
-    await GoogleSignin.signOut();
+  if (!firebase.local && (Platform.OS === "android" || Platform.OS === "ios")) {
+    const googleSignIn = await nativeGoogleSignIn();
+    await googleSignIn.signOut();
   }
 }
 

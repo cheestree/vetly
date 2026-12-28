@@ -1,6 +1,7 @@
 import CustomButton from "@/components/basic/custom/CustomButton";
 import CustomTextInput from "@/components/basic/custom/CustomTextInput";
 import { useAuth } from "@/hooks/useAuth";
+import firebase from "@/lib/firebase";
 import { useState } from "react";
 
 export default function UserSignInContent({
@@ -32,13 +33,15 @@ export default function UserSignInContent({
         secureTextEntry
       />
       <CustomButton onPress={handleSignIn} text="Login with Email" />
-      <CustomButton
-        onPress={async () => {
-          await signIn();
-          if (onSuccess) onSuccess();
-        }}
-        text="Login with Google"
-      />
+      {!firebase.local && (
+        <CustomButton
+          onPress={async () => {
+            await signIn();
+            if (onSuccess) onSuccess();
+          }}
+          text="Login with Google"
+        />
+      )}
     </>
   );
 }

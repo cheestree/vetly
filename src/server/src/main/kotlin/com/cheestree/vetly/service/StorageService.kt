@@ -1,6 +1,7 @@
 package com.cheestree.vetly.service
 
 import com.cheestree.vetly.config.AppConfig
+import com.cheestree.vetly.config.file.LocalFileStorage
 import com.cheestree.vetly.domain.file.File
 import com.cheestree.vetly.domain.storage.StorageFolder
 import com.cheestree.vetly.repository.FileRepository
@@ -16,6 +17,7 @@ import java.util.UUID
 class StorageService(
     private val fileRepository: FileRepository,
     private val appConfig: AppConfig,
+    private val localFileStorage: LocalFileStorage?,
 ) {
     private val tika = Tika()
     private val bucket by lazy {
@@ -30,9 +32,12 @@ class StorageService(
     ): File {
         val type = validateFile(file)
         val fileName = generateFileName(file, identifier, customFileName)
-        val filePath = generateFilePath(folder, fileName)
-        val blob = bucket.create(fileName, file.bytes, file.contentType)
-        blob.createAcl(Acl.of(Acl.User.ofAllUsers(), Acl.Role.READER))
+        val filePath =
+            localFileStorage?.save(file, getFileExtension(type)) ?: run {
+                val blob = bucket.create(fileName, file.bytes, file.contentType)
+                blob.createAcl(Acl.of(Acl.User.ofAllUsers(), Acl.Role.READER))
+                generateFilePath(folder, fileName)
+            }
 
         val fileEntity =
             File(
@@ -55,9 +60,10 @@ class StorageService(
 
     fun deleteFile(file: File): Boolean =
         try {
-            val fileName = extractFileNameFromUrl(file.storagePath)
-            val blob = bucket[fileName]
-            blob?.delete() ?: false
+            localFileStorage?.delete(file.rawStoragePath) ?: run {
+                val fileName = extractFileNameFromUrl(file.storagePath)
+                bucket[fileName]?.delete() ?: false
+            }
         } catch (e: Exception) {
             println("Failed to delete file: ${e.message}")
             false
@@ -86,7 +92,7 @@ class StorageService(
         identifier: String?,
         customFileName: String?,
     ): String {
-        val extension = getFileExtension(file)
+        val extension = getFileExtension(file.contentType)
         val timestamp = System.currentTimeMillis()
 
         val name =
@@ -121,8 +127,8 @@ class StorageService(
         return detected
     }
 
-    private fun getFileExtension(file: MultipartFile): String =
-        when (file.contentType) {
+    private fun getFileExtension(contentType: String?): String =
+        when (contentType) {
             "image/jpeg" -> "jpg"
             "image/png" -> "png"
             "image/gif" -> "gif"

@@ -15,7 +15,8 @@ RUN chmod +x gradlew && ./gradlew bootJar --no-daemon --stacktrace -x test
 FROM docker.io/library/eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S spring && adduser -S spring -G spring
+RUN addgroup -S spring && adduser -S spring -G spring \
+    && mkdir /app/local-files && chown spring:spring /app/local-files
 
 COPY --from=build /app/build/libs/*.jar app.jar
 

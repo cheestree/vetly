@@ -14,7 +14,27 @@ Vetly connects pet owners and clinics through a single platform: pet health reco
 | Auth & Messaging | Firebase Authentication |
 | Infrastructure | Docker or Podman with Compose |
 
-## Prerequisites
+## Local development
+
+Run from the root of the repo:
+
+```bash
+docker compose -f src/docker-compose.local.yaml up --build
+```
+
+Open [Vetly](http://localhost:8081) and sign in with `alice@example.com` and
+`vetly-local`. This account is created in the Firebase Auth emulator and linked
+to the sample vet and admin in PostgreSQL. Uploaded files stay in a local Docker
+volume. PostgreSQL loads the schema and sample data when its volume is first
+created. Redis starts alongside it.
+
+The local stack uses its own Docker volumes and exposes the app, API, and
+emulator on loopback. Docker is the only prerequisite for this setup. No Firebase
+project, account key, or client config file is needed.
+
+## Setup with a Firebase project
+
+### Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) with Docker Compose, or [Podman](https://podman.io/) with a Compose provider such as `podman-compose`
 - [Node.js](https://nodejs.org/) (latest LTS)
@@ -23,7 +43,7 @@ Vetly connects pet owners and clinics through a single platform: pet health reco
 
 > **Optional:** [Expo Go](https://expo.dev/client) on a physical device for mobile development. Android Studio and Xcode are only needed for native builds.
 
-## ⚙️ Setup
+### Configuration
 
 ### 1. Clone the repository
 
