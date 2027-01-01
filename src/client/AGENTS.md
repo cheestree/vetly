@@ -17,6 +17,16 @@ After dependency changes: `npx expo-doctor`.
 - Use `react-native-safe-area-context`, `expo-image` and virtualised lists.
 - Interactive elements have accessibility labels and roles.
 
+## Screens and components
+- Before creating a component, search for an existing one to reuse or extend.
+- A screen composes components and handles data states. Components receive data through props and do not fetch it.
+- Shared primitives go in `components/ui`, feature components stay in their feature.
+- Extract a component when it is reused or has its own state, not just to shorten a file.
+- Prefer composition (`children`, variants) over many boolean props.
+- Colours, spacing and typography come from theme tokens. No hard-coded values.
+- Support dark mode, large text, safe areas and the keyboard covering inputs.
+- If there is no design for a new screen, follow the closest existing one and state your assumptions.
+
 ## Security
 - `EXPO_PUBLIC_*` values are public. No secrets in the app.
 - Tokens go in `expo-secure-store`, never AsyncStorage.
