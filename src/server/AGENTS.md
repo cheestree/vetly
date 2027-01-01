@@ -11,11 +11,9 @@ Kotlin + Spring Boot 4, Gradle Kotlin DSL.
 - Add dependencies or change public APIs or security config without asking.
 
 ## Design
-- Package by feature, no cycles. web -> service -> persistence.
+- Keep the existing layer-based packages. Put endpoints in `controller`, HTTP contracts and models in `http`, business logic in `service`, and persistence in `repository`. Controllers delegate to services, and services access persistence through repositories. Keep dependencies acyclic.
+- Define each service's public contract as an interface in a separate file in the `service` layer. Keep the implementation in the same layer and have callers depend on the interface.
 - Keep JPA mappings and the PostgreSQL bootstrap schema in `../sql/createTable.sql` aligned. For schema changes, account for existing databases because Compose runs the bootstrap scripts only when it initializes a fresh database.
-- Services and components with public methods implement an interface, in a separate file. KDoc the contract there. Callers depend on the interface.
-- Other features use only those interfaces, never repositories or entities.
-- Exempt from interfaces: controllers, DTOs, entities, config, Spring Data repositories.
 
 ## Code
 - No `!!`. Constructor injection only.
